@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ruangku</title>
+<style>
+  :root {
+    --bg: #f5f6f8; --card: #fff; --text: #1d2330; --muted: #5b6475; --line: #dde1e8;
+    --accent: #2457d6; --accent-soft: #eaf0fd; --ok: #1b7f3b; --bad: #c0262d;
+    --warn-bg: #fff4e0; --warn-line: #e09a1b;
+    --jwt-h: #c2185b; --jwt-p: #7b1fa2; --jwt-s: #0277bd;
+    --panel-w: 580px;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.5 system-ui, sans-serif; transition: padding .2s; }
+  @media (min-width: 1200px) { body.debug-open { padding-right: var(--panel-w); } }
+  button { font: inherit; font-weight: 600; padding: 9px 16px; border-radius: 6px; border: 1px solid var(--accent); background: var(--accent); color: #fff; cursor: pointer; }
+  button.secondary { background: #fff; color: var(--accent); }
+  button:disabled { opacity: .4; cursor: not-allowed; }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #9bb6f5; outline-offset: 1px; }
+  input, select { width: 100%; font: inherit; padding: 9px 11px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+  label { display: block; font-size: 14px; color: var(--muted); margin-top: 10px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 20px; }
+  .muted { color: var(--muted); }
+  .err { color: var(--bad); font-size: 15px; min-height: 1.5em; margin: 10px 0 0; }
+  .info { color: var(--accent); font-size: 15px; margin: 0 0 8px; }
+
+  /* Website */
+  .topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 24px; background: var(--card); border-bottom: 1px solid var(--line); }
+  .brand { font-weight: 800; font-size: 20px; color: var(--accent); }
+  .user { display: flex; align-items: center; gap: 12px; }
+  main { max-width: 960px; margin: 0 auto; padding: 32px 24px; }
+  @media (max-width: 700px) { main, .topbar { padding-left: 16px; padding-right: 16px; } }
+  .login { max-width: 400px; margin: 24px auto; }
+  .login h1 { margin: 0 0 4px; font-size: 26px; }
+  .login button[type=submit] { width: 100%; margin-top: 16px; }
+  .home h1 { margin: 0 0 20px; font-size: 28px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+  .section { font-size: 20px; margin: 28px 0 12px; }
+  .post { margin-bottom: 12px; }
+  .post h3 { margin: 0 0 2px; font-size: 19px; }
+  .post time { font-size: 14px; color: var(--muted); }
+  .post p { margin: 8px 0 0; }
+  .grid h2, h2.label { margin: 0 0 12px; font-size: 15px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin: 0; }
+  dt { color: var(--muted); } dd { margin: 0; font-weight: 600; }
+  .big { font-size: 34px; font-weight: 800; font-variant-numeric: tabular-nums; }
+
+  /* Debug */
+  .debug-fab { position: fixed; right: 20px; bottom: 20px; z-index: 10; border-radius: 99px; padding: 12px 20px; box-shadow: 0 4px 14px rgba(0,0,0,.18); background: #1d2330; border-color: #1d2330; }
+  body.debug-open .debug-fab { display: none; }
+  .debug { position: fixed; top: 0; right: 0; bottom: 0; width: min(var(--panel-w), 100vw); background: #fbfbfd; border-left: 1px solid var(--line); box-shadow: -4px 0 18px rgba(0,0,0,.08); overflow-y: auto; padding: 16px 18px 40px; z-index: 20; }
+  .debug-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .debug-head h2 { margin: 0; font-size: 20px; }
+  .debug h3 { font-size: 14px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 18px 0 8px; }
+  .token { font: 14px/1.5 ui-monospace, monospace; word-break: break-all; background: #fff; border: 1px solid var(--line); padding: 10px; border-radius: 6px; }
+  .t-h { color: var(--jwt-h); } .t-p { color: var(--jwt-p); } .t-s { color: var(--jwt-s); }
+  .legend { font-size: 13px; font-weight: 600; margin: 6px 0; display: flex; gap: 12px; }
+  pre { background: #1d2330; color: #e8ecf3; padding: 12px; border-radius: 8px; overflow: auto; font-size: 13.5px; margin: 0; white-space: pre-wrap; word-break: break-all; }
+  .lanes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+  .lane { text-align: center; padding: 8px; border: 2px solid var(--line); border-radius: 8px; background: #fff; color: var(--muted); font-weight: 600; font-size: 15px; transition: all .2s; }
+  .lane.active { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); transform: scale(1.05); }
+  .lane small { display: block; font-weight: 400; font-size: 12px; }
+  .meta { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; color: var(--muted); }
+  .badge { font-weight: 700; padding: 1px 9px; border-radius: 99px; font-size: 13px; }
+  .badge.ok { background: #e3f4e8; color: var(--ok); } .badge.bad { background: #fbe5e6; color: var(--bad); }
+  #stepTitle { font-size: 21px; margin: 4px 0 6px; }
+  #stepExplain { margin: 0 0 10px; }
+  .warn { background: var(--warn-bg); border-left: 4px solid var(--warn-line); padding: 8px 12px; border-radius: 6px; margin-bottom: 10px; font-size: 15px; }
+  .nav { display: flex; gap: 8px; align-items: center; margin-top: 12px; }
+  .dots { display: flex; gap: 5px; flex-wrap: wrap; flex: 1; justify-content: center; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--line); }
+  .dot.done { background: #9bb6f5; } .dot.now { background: var(--accent); }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <span class="brand">Ruangku</span>
+  <div id="userBox" class="user" hidden>
+    <span id="userName" class="muted"></span>
+    <button id="logoutBtn" class="secondary">Logout</button>
+  </div>
+</div>
+
+<main>
+  <section id="loginPage" hidden>
+    <form id="loginForm" class="card login">
+      <h1>Masuk</h1>
+      <p id="loginInfo" class="info"></p>
+      <label for="email">Email</label>
+      <input id="email" value="budi@demo.com" autocomplete="username">
+      <label for="password">Password</label>
+      <input id="password" type="password" value="rahasia123" autocomplete="current-password">
+      <button type="submit">Login</button>
+      <p id="loginErr" class="err" role="alert"></p>
+      <p class="muted" style="font-size:14px;margin:0">Akun demo: budi@demo.com / rahasia123 · admin@demo.com / admin123</p>
+    </form>
+  </section>
+
+  <section id="homePage" class="home" hidden>
+    <h1 id="welcome"></h1>
+    <div class="grid">
+      <div class="card">
+        <h2>Profil kamu</h2>
+        <dl>
+          <dt>ID</dt><dd id="pId"></dd>
+          <dt>Nama</dt><dd id="pName"></dd>
+          <dt>Email</dt><dd id="pEmail"></dd>
+          <dt>Role</dt><dd id="pRole"></dd>
+          <dt>Pekerjaan</dt><dd id="pJob"></dd>
+          <dt>Kota</dt><dd id="pCity"></dd>
+          <dt>Website</dt><dd id="pWebsite"></dd>
+        </dl>
+      </div>
+      <div class="card">
+        <h2>Sesi login</h2>
+        <div class="big" id="expLeft">-</div>
+        <p class="muted" style="margin:4px 0 0">Sampai token kedaluwarsa. Setelah itu kamu otomatis logout.</p>
+      </div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h2 class="label">Tentang</h2>
+      <p id="pBio" style="margin:0"></p>
+    </div>
+    <h2 class="section">Postingan kamu (<span id="postCount">0</span>)</h2>
+    <div id="posts"></div>
+  </section>
+</main>
+
+<button id="debugOpen" class="debug-fab" aria-controls="debugPanel">🐞 Debug</button>
+
+<aside id="debugPanel" class="debug" hidden aria-label="Panel debug">
+  <div class="debug-head">
+    <h2>🐞 Debug</h2>
+    <button id="debugClose" class="secondary" aria-label="Tutup panel debug">✕</button>
+  </div>
+
+  <a href="/sql" target="_blank" rel="noopener">Buka SQL Console ↗</a>
+
+  <h3>localStorage["token"]</h3>
+  <div id="storageBox" class="token"></div>
+  <div class="legend"><span class="t-h">header</span><span class="t-p">payload</span><span class="t-s">signature</span></div>
+  <pre id="decoded" hidden></pre>
+  <button id="tamperBtn" class="secondary" style="margin-top:10px" disabled>Palsukan token: ubah role jadi admin</button>
+
+  <h3>Riwayat proses</h3>
+  <p id="traceEmpty" class="muted">Belum ada proses. Coba login dulu.</p>
+  <div id="traceView" hidden>
+    <select id="traceSelect" aria-label="Pilih proses"></select>
+    <div class="lanes">
+      <div class="lane" data-actor="browser">Browser<small>+ localStorage</small></div>
+      <div class="lane" data-actor="server">Server<small>Node.js + .env</small></div>
+      <div class="lane" data-actor="db">Database<small>SQLite</small></div>
+    </div>
+    <div class="meta"><span id="stepBadge"></span><span id="stepCount"></span></div>
+    <h4 id="stepTitle"></h4>
+    <p id="stepExplain"></p>
+    <div id="stepWarn" class="warn" hidden></div>
+    <pre id="stepData"></pre>
+    <div class="nav">
+      <button id="prevBtn" class="secondary">◀ Sebelumnya</button>
+      <div id="dots" class="dots"></div>
+      <button id="nextBtn">Berikutnya ▶</button>
+    </div>
+    <p class="muted" style="font-size:13px">Tips: tombol panah ← → di keyboard juga bisa.</p>
+  </div>
+</aside>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const KEY = 'token';
+const traces = [];
+let t = 0, i = 0, timer = null;
+
+const b64urlEncode = (str) => btoa(String.fromCharCode(...new TextEncoder().encode(str)))
+  .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const b64urlDecode = (s) => new TextDecoder().decode(
+  Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0)));
+const decode = (token) => {
+  try {
+    const [h, p] = token.split('.');
+    return { header: JSON.parse(b64urlDecode(h)), payload: JSON.parse(b64urlDecode(p)) };
+  } catch { return null; }
+};
+const step = (actor, title, explain, data, warning) => ({ actor, title, explain, data, warning });
+
+async function api(url, options) {
+  const res = await fetch(url, options);
+  const body = await res.json();
+  return { ok: res.ok, status: res.status, body, steps: body.steps || [] };
+}
+
+function addTrace(name, status, steps) {
+  traces.push({ name, status, steps, time: new Date().toLocaleTimeString('id-ID') });
+  t = traces.length - 1;
+  i = 0;
+  renderDebug();
+}
+
+// ---------- Website ----------
+
+function showLogin(message = '') {
+  clearInterval(timer);
+  $('homePage').hidden = true;
+  $('userBox').hidden = true;
+  $('loginPage').hidden = false;
+  $('loginInfo').textContent = message;
+  $('loginErr').textContent = '';
+  renderStorage();
+}
+
+function showHome({ user, posts }, payload) {
+  $('loginPage').hidden = true;
+  $('homePage').hidden = false;
+  $('userBox').hidden = false;
+  $('userName').textContent = `${user.name} (${user.role})`;
+  $('welcome').textContent = `Halo, ${user.name}!`;
+  $('pId').textContent = user.id;
+  $('pName').textContent = user.name;
+  $('pEmail').textContent = user.email;
+  $('pRole').textContent = user.role;
+  $('pJob').textContent = user.profile.job || '-';
+  $('pCity').textContent = user.profile.city || '-';
+  $('pWebsite').textContent = user.profile.website || '-';
+  $('pBio').textContent = user.profile.bio || 'Belum ada bio.';
+  $('postCount').textContent = posts.length;
+  $('posts').replaceChildren(...posts.map((post) => {
+    const el = document.createElement('article');
+    el.className = 'card post';
+    const date = new Date(post.created_at.replace(' ', 'T')).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+    el.append(
+      Object.assign(document.createElement('h3'), { textContent: post.title }),
+      Object.assign(document.createElement('time'), { textContent: date }),
+      Object.assign(document.createElement('p'), { textContent: post.body }),
+    );
+    return el;
+  }));
+  startCountdown(payload.exp);
+  renderStorage();
+}
+
+function startCountdown(exp) {
+  clearInterval(timer);
+  const tick = () => {
+    const left = exp - Math.floor(Date.now() / 1000);
+    if (left <= 0) { clearInterval(timer); loadHome(); return; }
+    $('expLeft').textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+  };
+  tick();
+  timer = setInterval(tick, 1000);
+}
+
+async function loadHome(extraSteps = []) {
+  const token = localStorage.getItem(KEY);
+  if (!token) return showLogin();
+  const steps = [...extraSteps, step('browser', 'Browser mengambil token dari localStorage',
+    'Setiap kali dashboard dibuka atau di-refresh, browser mengambil token dari localStorage lalu mengirimkannya ke server di header Authorization.',
+    { kode: `localStorage.getItem("${KEY}")`, hasil: token })];
+
+  const r = await api('/profile', { headers: { Authorization: `Bearer ${token}` } });
+  steps.push(...r.steps);
+  if (!r.ok) {
+    localStorage.removeItem(KEY);
+    steps.push(step('browser', 'Token ditolak, browser menghapus token',
+      'Server membalas 401, jadi token di localStorage dihapus dan user diarahkan kembali ke halaman login.',
+      { kode: `localStorage.removeItem("${KEY}")`, alasan: r.body.error }));
+  }
+  addTrace('GET /profile', r.status, steps);
+  if (!r.ok) return showLogin(`Sesi tidak valid (${r.body.error}). Silakan login lagi.`);
+  showHome(r.body, decode(token).payload);
+}
+
+$('loginForm').onsubmit = async (e) => {
+  e.preventDefault();
+  $('loginErr').textContent = '';
+  const r = await api('/login', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: $('email').value, password: $('password').value }),
+  });
+  if (r.ok) {
+    localStorage.setItem(KEY, r.body.token);
+    r.steps.push(step('browser', 'Browser menyimpan token ke localStorage',
+      'Token disimpan supaya user tetap login walau halaman di-refresh. Cek sendiri: DevTools → Application → Local Storage → http://localhost:3000',
+      { kode: `localStorage.setItem("${KEY}", token)`, key: KEY, value: r.body.token },
+      'localStorage bisa dibaca oleh JavaScript apa pun di halaman ini. Kalau situs punya celah XSS, token bisa dicuri. Alternatif yang lebih aman: cookie HttpOnly.'));
+  }
+  addTrace('POST /login', r.status, r.steps);
+  if (!r.ok) { $('loginErr').textContent = r.body.error; return; }
+  loadHome();
+};
+
+$('logoutBtn').onclick = () => {
+  const token = localStorage.getItem(KEY);
+  localStorage.removeItem(KEY);
+  addTrace('Logout', null, [step('browser', 'Logout: token dihapus dari localStorage',
+    'Server tidak menyimpan token, jadi logout cukup dilakukan di browser dengan menghapus token.',
+    { kode: `localStorage.removeItem("${KEY}")`, token_yang_dihapus: token },
+    'Kalau token sempat dicuri sebelum logout, token itu tetap valid sampai waktu "exp" habis, karena server tidak punya daftar token. Karena itu masa berlaku JWT dibuat pendek.')]);
+  showLogin('Kamu sudah logout.');
+};
+
+// ---------- Debug panel ----------
+
+function setDebug(open) {
+  $('debugPanel').hidden = !open;
+  document.body.classList.toggle('debug-open', open);
+  (open ? $('debugClose') : $('debugOpen')).focus();
+  if (open) renderDebug();
+}
+$('debugOpen').onclick = () => setDebug(true);
+$('debugClose').onclick = () => setDebug(false);
+
+function renderStorage() {
+  const token = localStorage.getItem(KEY);
+  const box = $('storageBox');
+  box.textContent = '';
+  $('tamperBtn').disabled = !token;
+  $('decoded').hidden = !token;
+  if (!token) { box.textContent = '(kosong)'; return; }
+  token.split('.').forEach((part, n) => {
+    box.append(Object.assign(document.createElement('span'), { className: ['t-h', 't-p', 't-s'][n] || '', textContent: part }));
+    if (n < 2) box.append('.');
+  });
+  const d = decode(token);
+  $('decoded').textContent = d ? JSON.stringify({ ...d, catatan: 'Hasil decode Base64URL. Bisa dibaca siapa saja tanpa secret.' }, null, 2) : 'Token rusak, tidak bisa di-decode.';
+}
+
+function renderDebug() {
+  renderStorage();
+  $('traceEmpty').hidden = traces.length > 0;
+  $('traceView').hidden = traces.length === 0;
+  if (!traces.length) return;
+  const sel = $('traceSelect');
+  sel.innerHTML = '';
+  traces.forEach((tr, n) => sel.append(new Option(`#${n + 1} · ${tr.time} · ${tr.name}${tr.status ? ` (${tr.status})` : ''}`, n)));
+  sel.value = t;
+  renderStep();
+}
+
+function renderStep() {
+  const tr = traces[t], s = tr.steps[i], last = i === tr.steps.length - 1;
+  $('stepBadge').textContent = '';
+  if (last && tr.status) $('stepBadge').append(Object.assign(document.createElement('span'), {
+    className: 'badge ' + (tr.status < 400 ? 'ok' : 'bad'),
+    textContent: tr.status < 400 ? `${tr.status} Berhasil` : `${tr.status} Ditolak`,
+  }));
+  $('stepCount').textContent = `Langkah ${i + 1} / ${tr.steps.length}`;
+  $('stepTitle').textContent = s.title;
+  $('stepExplain').textContent = s.explain;
+  $('stepWarn').hidden = !s.warning;
+  $('stepWarn').textContent = s.warning ? '⚠ ' + s.warning : '';
+  $('stepData').textContent = JSON.stringify(s.data, null, 2);
+  $('prevBtn').disabled = i === 0;
+  $('nextBtn').disabled = last;
+  $('dots').innerHTML = tr.steps.map((_, n) => `<span class="dot ${n < i ? 'done' : n === i ? 'now' : ''}"></span>`).join('');
+  document.querySelectorAll('.lane').forEach((el) => el.classList.toggle('active', el.dataset.actor === s.actor));
+}
+
+function go(delta) {
+  const n = i + delta;
+  if (traces.length && n >= 0 && n < traces[t].steps.length) { i = n; renderStep(); }
+}
+$('prevBtn').onclick = () => go(-1);
+$('nextBtn').onclick = () => go(1);
+$('traceSelect').onchange = (e) => { t = Number(e.target.value); i = 0; renderStep(); };
+document.addEventListener('keydown', (e) => {
+  if ($('debugPanel').hidden || ['INPUT', 'SELECT'].includes(document.activeElement.tagName)) return;
+  if (e.key === 'ArrowRight') go(1);
+  if (e.key === 'ArrowLeft') go(-1);
+  if (e.key === 'Escape') setDebug(false);
+});
+
+$('tamperBtn').onclick = () => {
+  const token = localStorage.getItem(KEY);
+  const d = decode(token);
+  if (!d) return;
+  const [h, , sig] = token.split('.');
+  const palsu = { ...d.payload, role: d.payload.role === 'admin' ? 'superadmin' : 'admin' };
+  const p2 = b64urlEncode(JSON.stringify(palsu));
+  localStorage.setItem(KEY, `${h}.${p2}.${sig}`);
+  loadHome([step('browser', 'Penyerang mengubah token di localStorage',
+    `Payload di-decode, role diubah jadi "${palsu.role}", lalu di-encode lagi. Signature lama tetap dipakai karena penyerang tidak tahu JWT_SECRET. Lalu halaman dimuat ulang dengan token palsu ini.`,
+    { payload_asli: d.payload, payload_palsu: palsu, signature_lama: sig })]);
+};
+
+// Saat halaman dibuka: kalau masih ada token, langsung coba masuk ke dashboard.
+loadHome();
+</script>
+</body>
+</html>
